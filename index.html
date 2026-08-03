@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vitals — Know Your BMI</title>
+<meta name="description" content="A simple, honest BMI checker with feedback and next steps." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #EEF1EC;
+    --surface: #FBFBF8;
+    --ink: #16241F;
+    --ink-soft: #4B5850;
+    --line: #D8DCD3;
+    --healthy: #2F6F4E;
+    --healthy-soft: #E4EFE8;
+    --caution: #D9A441;
+    --caution-soft: #FBF1DD;
+    --alert: #C24E30;
+    --alert-soft: #F7E4DD;
+    --radius: 14px;
+    font-size: 16px;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+
+  .wrap{
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- header ---------- */
+  header.top{
+    padding: 48px 0 8px;
+  }
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--healthy);
+    font-weight: 600;
+  }
+  .eyebrow::before{
+    content:"";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--healthy);
+    display:inline-block;
+  }
+  h1{
+    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    line-height: 1.08;
+    margin: 14px 0 10px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  header.top p{
+    max-width: 560px;
+    color: var(--ink-soft);
+    font-size: 1.05rem;
+    margin: 0 0 8px;
+  }
+
+  /* ---------- hero grid ---------- */
+  .hero{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin: 36px 0 20px;
+    align-items: stretch;
+  }
+  @media (max-width: 860px){
+    .hero{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+
+  /* ---------- form ---------- */
+  .unit-toggle{
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    margin-bottom: 22px;
+  }
+  .unit-toggle button{
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    transition: background .18s ease, color .18s ease;
+  }
+  .unit-toggle button[aria-pressed="true"]{
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  .field{
+    margin-bottom: 18px;
+  }
+  .field label{
+    display:block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .field-row{
+    display:flex;
+    gap: 10px;
+  }
+  .field-row .field{ flex: 1; margin-bottom: 0; }
+  input[type="number"]{
+    width: 100%;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 600;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    transition: border-color .15s ease;
+  }
+  input[type="number"]:focus{
+    outline: none;
+    border-color: var(--healthy);
+    box-shadow: 0 0 0 3px var(--healthy-soft);
+  }
+  .unit-suffix{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 5px;
+    display:block;
+  }
+
+  .imperial-row{ display:flex; gap:10px; }
+
+  button.primary{
+    width: 100%;
+    margin-top: 6px;
+    background: var(--ink);
+    color: var(--surface);
+    border: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 15px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .12s ease, background .15s ease;
+  }
+  button.primary:hover{ background: var(--healthy); }
+  button.primary:active{ transform: scale(0.98); }
+  button.primary:focus-visible{
+    outline: 3px solid var(--healthy);
+    outline-offset: 2px;
+  }
+
+  .error-msg{
+    color: var(--alert);
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 10px;
+    min-height: 18px;
+  }
+
+  /* ---------- gauge ---------- */
+  .gauge-card{
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .gauge-card svg{ width: 100%; max-width: 320px; height: auto; }
+  .needle{
+    transition: transform 900ms cubic-bezier(.22,1,.36,1);
+    transform-origin: 100px 100px;
+  }
+  .bmi-readout{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(2.6rem, 6vw, 3.4rem);
+    font-weight: 700;
+    margin-top: -18px;
+    letter-spacing: -0.02em;
+  }
+  .bmi-readout span{
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-left: 6px;
+  }
+  .badge{
+    display:inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-top: 6px;
+  }
+  .badge.healthy{ background: var(--healthy-soft); color: var(--healthy); }
+  .badge.caution{ background: var(--caution-soft); color: #8a6a1f; }
+  .badge.alert{ background: var(--alert-soft); color: var(--alert); }
+  .gauge-key{
+    display:flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .gauge-key i{
+    width: 9px; height: 9px;
+    border-radius: 2px;
+    display:inline-block;
+    margin-right: 5px;
+    vertical-align: -1px;
+  }
+
+  /* ---------- result / tips ---------- */
+  #result-section{
+    display:none;
+  }
+  #result-section.visible{ display:block; }
+
+  .result-panel{
+    border-radius: var(--radius);
+    padding: 26px 28px;
+    margin: 6px 0 28px;
+    border: 1px solid var(--line);
+  }
+  .result-panel h2{
+    font-size: 1.3rem;
+    margin: 0 0 6px;
+  }
+  .result-panel .verdict{
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+    max-width: 640px;
+  }
+  .tips{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 640px){ .tips{ grid-template-columns: 1fr; } }
+  .tips li{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    display:flex;
+    gap: 10px;
+  }
+  .tips li::before{
+    content: "→";
+    font-weight: 700;
+    color: var(--healthy);
+    flex-shrink: 0;
+  }
+
+  .disclaimer{
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    border-top: 1px dashed var(--line);
+    margin-top: 22px;
+    padding-top: 16px;
+  }
+
+  footer{
+    padding: 30px 0 60px;
+    color: var(--ink-soft);
+    font-size: 13px;
+    border-top: 1px solid var(--line);
+    margin-top: 20px;
+  }
+
+  .sr-only{
+    position:absolute; width:1px; height:1px;
+    overflow:hidden; clip:rect(0,0,0,0);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .needle{ transition: none; }
+    html{ scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Body Mass Index</div>
+    <h1>Know where you stand.</h1>
+    <p>Enter your height and weight to see your BMI, what range it falls in, and a few honest next steps — no accounts, no tracking.</p>
+  </header>
+
+  <main class="hero">
+    <section class="card" aria-labelledby="form-heading">
+      <h2 id="form-heading" class="sr-only">Enter your measurements</h2>
+
+      <div class="unit-toggle" role="group" aria-label="Measurement units">
+        <button type="button" id="unit-metric" aria-pressed="true">Metric · cm / kg</button>
+        <button type="button" id="unit-imperial" aria-pressed="false">Imperial · in / lb</button>
+      </div>
+
+      <form id="bmi-form" novalidate>
+        <!-- metric fields -->
+        <div id="metric-fields">
+          <div class="field">
+            <label for="height-cm">Height</label>
+            <input type="number" id="height-cm" inputmode="decimal" min="50" max="272" placeholder="170" />
+            <span class="unit-suffix">centimetres</span>
+          </div>
+          <div class="field">
+            <label for="weight-kg">Weight</label>
+            <input type="number" id="weight-kg" inputmode="decimal" min="20" max="400" placeholder="68" />
+            <span class="unit-suffix">kilograms</span>
+          </div>
+        </div>
+
+        <!-- imperial fields -->
+        <div id="imperial-fields" style="display:none;">
+          <div class="field">
+            <label for="height-in">Height</label>
+            <input type="number" id="height-in" inputmode="decimal" min="20" max="107" placeholder="67" />
+            <span class="unit-suffix">inches total</span>
+          </div>
+          <div class="field">
+            <label for="weight-lb">Weight</label>
+            <input type="number" id="weight-lb" inputmode="decimal" min="40" max="880" placeholder="150" />
+            <span class="unit-suffix">pounds</span>
+          </div>
+        </div>
+
+        <button type="submit" class="primary">Calculate my BMI</button>
+        <p class="error-msg" id="error-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="card gauge-card" aria-labelledby="gauge-heading">
+      <h2 id="gauge-heading" class="sr-only">Your BMI gauge</h2>
+      <svg viewBox="0 0 200 110" aria-hidden="true">
+        <path id="seg-under" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="#D9A441" stroke-width="16" stroke-linecap="round"/>
+        <path id="seg-healthy" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="#2F6F4E" stroke-width="16" stroke-linecap="butt"/>
+        <path id="seg-over" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="#D9A441" stroke-width="16" stroke-linecap="butt"/>
+        <path id="seg-obese" d="M20,100 A80,80 0 0 1 180,100" fill="none" stroke="#C24E30" stroke-width="16" stroke-linecap="round"/>
+        <line id="needle" class="needle" x1="100" y1="100" x2="100" y2="28" stroke="#16241F" stroke-width="3.5" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+        <circle cx="100" cy="100" r="6" fill="#16241F"/>
+      </svg>
+      <div class="bmi-readout" id="bmi-value" aria-live="polite">—<span>BMI</span></div>
+      <div class="badge" id="bmi-badge" style="visibility:hidden;">—</div>
+      <div class="gauge-key">
+        <span><i style="background:#D9A441"></i>Under 18.5</span>
+        <span><i style="background:#2F6F4E"></i>18.5–24.9</span>
+        <span><i style="background:#D9A441"></i>25–29.9</span>
+        <span><i style="background:#C24E30"></i>30+</span>
+      </div>
+    </section>
+  </main>
+
+  <section id="result-section" aria-labelledby="result-heading">
+    <div class="result-panel" id="result-panel">
+      <h2 id="result-heading">Your feedback</h2>
+      <p class="verdict" id="result-verdict"></p>
+      <ul class="tips" id="result-tips"></ul>
+    </div>
+  </section>
+
+  <footer>
+    <div class="disclaimer">
+      BMI is a screening measure based on height and weight only — it doesn't account for muscle mass, bone density, age, or distribution of body fat. It's a starting point for a conversation, not a diagnosis. If you have concerns about your weight or health, talk to a doctor or registered dietitian.
+    </div>
+    <p style="margin-top:16px;">Built for GitHub Pages · No data leaves your browser.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('bmi-form');
+  const unitMetricBtn = document.getElementById('unit-metric');
+  const unitImperialBtn = document.getElementById('unit-imperial');
+  const metricFields = document.getElementById('metric-fields');
+  const imperialFields = document.getElementById('imperial-fields');
+  const errorMsg = document.getElementById('error-msg');
+
+  const needle = document.getElementById('needle');
+  const bmiValueEl = document.getElementById('bmi-value');
+  const bmiBadge = document.getElementById('bmi-badge');
+  const resultSection = document.getElementById('result-section');
+  const resultPanel = document.getElementById('result-panel');
+  const resultVerdict = document.getElementById('result-verdict');
+  const resultTips = document.getElementById('result-tips');
+
+  let unit = 'metric';
+
+  unitMetricBtn.addEventListener('click', () => setUnit('metric'));
+  unitImperialBtn.addEventListener('click', () => setUnit('imperial'));
+
+  function setUnit(next){
+    unit = next;
+    const isMetric = unit === 'metric';
+    unitMetricBtn.setAttribute('aria-pressed', String(isMetric));
+    unitImperialBtn.setAttribute('aria-pressed', String(!isMetric));
+    metricFields.style.display = isMetric ? '' : 'none';
+    imperialFields.style.display = isMetric ? 'none' : '';
+    errorMsg.textContent = '';
+  }
+
+  // Paint the gauge segments once, based on BMI range 15–40 mapped over an 180deg arc.
+  const RANGE_MIN = 15, RANGE_MAX = 40;
+  const ARC_LENGTH = Math.PI * 80; // r=80
+
+  function paintSegment(id, fromBmi, toBmi){
+    const el = document.getElementById(id);
+    const startFrac = (fromBmi - RANGE_MIN) / (RANGE_MAX - RANGE_MIN);
+    const lenFrac = (toBmi - fromBmi) / (RANGE_MAX - RANGE_MIN);
+    const dashLen = lenFrac * ARC_LENGTH;
+    el.style.strokeDasharray = dashLen + ' ' + ARC_LENGTH;
+    el.style.strokeDashoffset = -(startFrac * ARC_LENGTH);
+  }
+  paintSegment('seg-under', 15, 18.5);
+  paintSegment('seg-healthy', 18.5, 25);
+  paintSegment('seg-over', 25, 30);
+  paintSegment('seg-obese', 30, 40);
+
+  function bmiToAngle(bmi){
+    const clamped = Math.max(RANGE_MIN, Math.min(RANGE_MAX, bmi));
+    const frac = (clamped - RANGE_MIN) / (RANGE_MAX - RANGE_MIN);
+    return frac * 180 - 90; // -90deg .. +90deg
+  }
+
+  const CATEGORIES = [
+    {
+      max: 18.5,
+      key: 'under',
+      label: 'Underweight',
+      badgeClass: 'caution',
+      verdict: (bmi) => `A BMI of ${bmi} sits below the typical range. Your body may not be getting enough fuel for the energy it needs.`,
+      tips: [
+        'Add an extra small meal or snack between your usual ones rather than forcing bigger portions.',
+        'Favor calorie-dense whole foods — nuts, seeds, avocado, whole grains, dairy — over empty-calorie snacks.',
+        'Strength training can help build muscle alongside any weight gained, not just add weight.',
+        'If the underweight range is new or unexplained, a doctor can rule out an underlying cause.'
+      ]
+    },
+    {
+      max: 25,
+      key: 'healthy',
+      label: 'Healthy range',
+      badgeClass: 'healthy',
+      verdict: (bmi) => `A BMI of ${bmi} falls in the healthy range. That's a solid foundation — the goal now is keeping it steady.`,
+      tips: [
+        'Keep a regular rhythm of meals rather than skipping and overcorrecting later.',
+        'Aim for movement most days — a mix of cardio and strength holds up better than either alone.',
+        'Sleep and stress affect weight as much as food does; protect both where you can.',
+        "A BMI in range doesn't rule out other things worth checking — routine checkups still matter."
+      ]
+    },
+    {
+      max: 30,
+      key: 'over',
+      label: 'Overweight',
+      badgeClass: 'caution',
+      verdict: (bmi) => `A BMI of ${bmi} sits above the typical range. Small, sustained changes tend to move this more than drastic ones.`,
+      tips: [
+        'Build meals around vegetables and protein first — they crowd out less without a strict rule.',
+        'Walking daily is one of the highest-leverage habits for shifting this gradually.',
+        'Watch liquid calories — sugary drinks and alcohol add up quietly.',
+        'Progress here is usually slow and non-linear; weekly trends matter more than daily numbers.'
+      ]
+    },
+    {
+      max: Infinity,
+      key: 'obese',
+      label: 'Higher range',
+      badgeClass: 'alert',
+      verdict: (bmi) => `A BMI of ${bmi} is in a higher range associated with increased health risk. It's worth acting on, ideally with support.`,
+      tips: [
+        'A doctor or dietitian can help rule out underlying factors and set a realistic plan.',
+        'Start with one changeable habit — more steps, more water, more vegetables — rather than all at once.',
+        'Strength and mobility work protects joints as any weight changes happen.',
+        "Look for support, whether that's a professional, a program, or people around you — this goes better with company."
+      ]
+    }
+  ];
+
+  function categoryFor(bmi){
+    return CATEGORIES.find(c => bmi < c.max);
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    errorMsg.textContent = '';
+
+    let heightM, weightKg;
+
+    if (unit === 'metric'){
+      const h = parseFloat(document.getElementById('height-cm').value);
+      const w = parseFloat(document.getElementById('weight-kg').value);
+      if (!h || !w || h <= 0 || w <= 0){
+        errorMsg.textContent = 'Enter a height and weight to continue.';
+        return;
+      }
+      heightM = h / 100;
+      weightKg = w;
+    } else {
+      const h = parseFloat(document.getElementById('height-in').value);
+      const w = parseFloat(document.getElementById('weight-lb').value);
+      if (!h || !w || h <= 0 || w <= 0){
+        errorMsg.textContent = 'Enter a height and weight to continue.';
+        return;
+      }
+      heightM = h * 0.0254;
+      weightKg = w * 0.453592;
+    }
+
+    const bmi = weightKg / (heightM * heightM);
+    const bmiRounded = Math.round(bmi * 10) / 10;
+
+    // Update gauge
+    needle.setAttribute('transform', `rotate(${bmiToAngle(bmi)} 100 100)`);
+    bmiValueEl.innerHTML = bmiRounded + '<span>BMI</span>';
+
+    const cat = categoryFor(bmiRounded);
+    bmiBadge.textContent = cat.label;
+    bmiBadge.className = 'badge ' + cat.badgeClass;
+    bmiBadge.style.visibility = 'visible';
+
+    // Update result panel
+    resultVerdict.textContent = cat.verdict(bmiRounded);
+    resultPanel.style.background = cat.key === 'healthy' ? 'var(--healthy-soft)'
+      : cat.key === 'obese' ? 'var(--alert-soft)' : 'var(--caution-soft)';
+    resultPanel.style.borderColor = 'transparent';
+
+    resultTips.innerHTML = '';
+    cat.tips.forEach(tip => {
+      const li = document.createElement('li');
+      li.textContent = tip;
+      resultTips.appendChild(li);
+    });
+
+    resultSection.classList.add('visible');
+    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+})();
+</script>
+
+</body>
+</html>
